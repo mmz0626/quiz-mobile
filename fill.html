@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>填空题小程序 · 软件开发过程 &amp; Agent</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:linear-gradient(135deg,#eef2ff 0%,#e0f2fe 100%);min-height:100vh;color:#0f172a;padding:24px 14px 40px}
+.app{max-width:880px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;letter-spacing:.5px}
+.stat{font-size:13px;color:#475569;margin-left:auto;white-space:nowrap}
+.stat b{color:#2563eb}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.toolbar button{border:none;background:#fff;color:#475569;font-size:13px;padding:7px 14px;border-radius:8px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.toolbar button:hover{color:#2563eb}
+.toolbar button.on{background:#2563eb;color:#fff}
+.bar{height:8px;background:#dbeafe;border-radius:99px;overflow:hidden;margin-bottom:16px}
+#fill{height:100%;width:0;background:linear-gradient(90deg,#2563eb,#38bdf8);border-radius:99px;transition:width .25s}
+.card{background:#fff;border-radius:18px;padding:28px;box-shadow:0 12px 32px rgba(15,23,42,.08)}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:4px 12px;border-radius:99px;margin-bottom:14px}
+.badge.sd{background:#dbeafe;color:#1d4ed8}
+.badge.agent{background:#dcfce7;color:#15803d}
+.q{font-size:18.5px;line-height:2.1;font-weight:600;margin-bottom:18px}
+.blank{font-family:inherit;font-size:16px;border:none;border-bottom:2px solid #93c5fd;background:#f8fafc;
+  padding:3px 8px;margin:0 3px;border-radius:6px 6px 0 0;min-width:76px;max-width:220px;text-align:center;color:#1d4ed8;font-weight:600;outline:none}
+.blank:focus{border-bottom-color:#2563eb;background:#eff6ff}
+.blank.correct{border-bottom-color:#16a34a;background:#dcfce7;color:#15803d}
+.blank.wrong{border-bottom-color:#dc2626;background:#fee2e2;color:#b91c1c}
+.blanks{display:flex;flex-direction:column;gap:10px;margin-bottom:18px}
+.blanks .row{display:flex;align-items:center;gap:10px}
+.blanks label{font-size:13px;color:#64748b;flex:0 0 48px}
+.blanks input{flex:1;padding:10px 12px;border:2px solid #e2e8f0;border-radius:10px;font-size:15px;font-family:inherit;outline:none}
+.blanks input:focus{border-color:#93c5fd}
+.blanks input.correct{border-color:#16a34a;background:#dcfce7}
+.blanks input.wrong{border-color:#dc2626;background:#fee2e2}
+.actions{display:flex;gap:10px;margin-top:6px}
+.btn{border:none;border-radius:12px;padding:12px 20px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+.btn-primary{background:#2563eb;color:#fff;flex:1}
+.btn-primary:hover{background:#1d4ed8}
+.btn-ghost{background:#e2e8f0;color:#334155}
+.btn-ghost:hover{background:#cbd5e1}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.feedback{margin-top:16px;font-size:15px;line-height:1.7;font-weight:600;min-height:30px}
+.feedback .ok{color:#15803d}
+.feedback .no{color:#b91c1c}
+.answer-box{margin-top:10px;background:#f1f5f9;border-left:4px solid #2563eb;border-radius:8px;padding:12px 14px;font-size:14.5px;line-height:1.8;font-weight:400;color:#334155}
+.answer-box b{color:#1e3a8a}
+.answer-box .tip{display:block;margin-top:6px;color:#64748b;font-size:13px}
+.next{display:none;width:100%;margin-top:14px;padding:12px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.next:hover{background:#1d4ed8}
+.end{text-align:center;padding:10px 0}
+.end h2{font-size:24px;margin-bottom:8px}
+.end .score{font-size:42px;font-weight:800;color:#2563eb;margin:10px 0}
+.end p{color:#475569;font-size:14px;margin-bottom:18px}
+.end .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.end button{padding:12px 32px;border:none;border-radius:12px;background:#2563eb;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.end button:hover{background:#1d4ed8}
+.end button.ghost{background:#e2e8f0;color:#334155}
+.end button.ghost:hover{background:#cbd5e1}
+.progtext{font-size:12.5px;color:#64748b;margin:-6px 0 14px}
+@media(max-width:560px){.card{padding:20px}.q{font-size:16.5px;line-height:2}header{font-size:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">填空题小程序</div>
+    <div class="stat">第 <b id="idx">1</b> / <span id="total"></span> 题 &nbsp;·&nbsp; 正确 <b id="ok">0</b> &nbsp;·&nbsp; 错误 <b id="bad">0</b></div>
+  </header>
+  <div class="toolbar">
+    <button id="shuffle">随机顺序：关</button>
+    <button id="redo">错题重做 (0)</button>
+    <button id="allbtn">全部题目</button>
+    <button id="restart">重新开始</button>
+  </div>
+  <div class="bar"><div id="fill"></div></div>
+  <div class="progtext" id="progressText"></div>
+  <main class="card" id="main"></main>
+</div>
+<script>
+/* a 为每个空的答案数组；单个空内有多个可接受写法时用 | 分隔
+   含括号的答案：括号内外都算对（代码自动拆分） */
+const QUESTIONS = [
+/* ===================== 软件开发过程（34 题） ===================== */
+{c:'sd',q:'软件是计算机系统中与硬件相互依存的另一部分，它包括______、______及其相关______的完整集合。',a:['程序','数据','文档']},
+{c:'sd',q:'软件是一种______实体，而不是具体的______实体。',a:['逻辑','物理']},
+{c:'sd',q:'在软件的运行和使用期间，没有硬件那样的机械磨损、老化问题，但它存在______问题，开发人员必须______软件。',a:['退化','维护']},
+{c:'sd',q:'软件危机包含两层含义：如何______软件，以及如何______数量不断膨胀的已有软件。',a:['开发','维护']},
+{c:'sd',q:'1968年秋季，NATO（北约）的科技委员会召集了近50名一流的编程人员、计算机科学家和工业界巨头，讨论和制定摆脱“软件危机”的对策，在那次会议上首次提出了“______”这个概念。',a:['软件工程|software engineering']},
+{c:'sd',q:'软件工程是研究和应用如何以______的、______的、______的方法去开发、运行和维护软件，即把工程化应用到软件上。',a:['系统化','规范化','可度量']},
+{c:'sd',q:'软件工程学研究的目标包括：软件开发成本较低、软件功能能够满足用户的需求、软件性能较好、软件______高、软件易于使用、维护和移植，以及能______完成开发任务并及时交付使用。',a:['可靠性','按时']},
+{c:'sd',q:'软件生存周期是指软件产品从考虑其概念开始到该软件产品______，直至最终______为止的整个过程。',a:['交付使用','退役']},
+{c:'sd',q:'软件生存周期一般包括计划、分析、设计、实现、测试、集成、交付、______等阶段。',a:['维护']},
+{c:'sd',q:'在实践中，软件开发并不总是按照计划、分析、设计、实现、测试、集成、交付、维护等顺序来执行的，即各个阶段是可以______交叉的。',a:['重叠']},
+{c:'sd',q:'用例分析强调站在______角度看问题，而设计强调的是站在______角度看问题。',a:['用户','技术人员']},
+{c:'sd',q:'经典的三层架构包括：______、______和______。',a:['表示层','业务逻辑层','数据访问层']},
+{c:'sd',q:'敏捷开发的核心思想是以用户的______为核心，采用______、循序渐进的方法进行软件开发。',a:['需求进化','迭代']},
+{c:'sd',q:'敏捷开发由传统______式软件开发模式发展而来，强调产品价值、团队协作、客户参与、先期验证、简化流程、______。',a:['迭代','拥抱变化']},
+{c:'sd',q:'敏捷宣言指出：个体和交互胜过______和工具。',a:['过程']},
+{c:'sd',q:'敏捷宣言指出：可以工作的软件胜过面面俱到的______。',a:['文档']},
+{c:'sd',q:'敏捷宣言指出：客户合作胜过______谈判。',a:['合同']},
+{c:'sd',q:'敏捷宣言指出：响应变化胜过遵循______。',a:['计划']},
+{c:'sd',q:'20世纪60年代，软件规模小，以______式开发为主。',a:['作坊']},
+{c:'sd',q:'70年代，硬件飞速发展，软件规模和复杂度激增，引发______。',a:['软件危机']},
+{c:'sd',q:'80年代，引入成熟生产制造管理方法，以“______为中心”分阶段来控制软件开发（瀑布模型）。',a:['过程']},
+{c:'sd',q:'敏捷理念包括：聚焦客户价值、消除浪费；激发团队潜能、加强协作；不断调整以______变化。',a:['适应']},
+{c:'sd',q:'Scrum偏重项目和______管理，XP偏重______实践。',a:['过程','编程']},
+{c:'sd',q:'项目管理的十大知识领域中，“事”的方面包括______、______、______、______、_____。',a:['范围','时间','成本','质量','风险']},
+{c:'sd',q:'项目管理的十大知识领域中，“人”的方面包括______、______、______、______。',a:['人力资源','沟通','采购','干系人']},
+{c:'sd',q:'十大知识领域最终需要通过______实现综合最优。',a:['整合管理']},
+{c:'sd',q:'规划人力资源回答“需要什么样的人，如何招募、管理、激励他们分工协作”的问题，由______和______负责，其他成员配合。',a:['项目经理','人力资源部门']},
+{c:'sd',q:'规划人力资源的成果是______和______。',a:['人力资源计划','人员配备管理计划']},
+{c:'sd',q:'《人力资源计划》包括团队的结构、______、______、所需技能。',a:['角色','职责']},
+{c:'sd',q:'《人员配备管理计划》包括团队成员的进入、培养、______、离开。',a:['遣散']},
+{c:'sd',q:'当发现成员能力与职责不匹配时，必须主动采取措施，如安排培训、招募新成员、______或调整进度计划。',a:['调整人员']},
+{c:'sd',q:'人员配备管理计划包括人员招募、资源日历、人员遣散计划、培训需要、______、______、安全等内容。',a:['认可与奖励','合规性']},
+{c:'sd',q:'人员招募需要考虑内部还是外部、集中办公还是______。',a:['分散']},
+{c:'sd',q:'IT项目管理中，人员遣散计划有利于______、______。',a:['节约成本','提高士气']},
+/* ===================== Agent 智能体（70 题） ===================== */
+{c:'agent',q:'与传统数据库通过精确匹配来查询（WHERE name = \'Alice\'）不同，向量数据库通过________查询',a:['相似度']},
+{c:'agent',q:'在构建多模态 RAG 系统时，一项关键挑战是如何将图像、表格等非文本信息对齐并转换为可统一检索的________表示。',a:['向量|Vector']},
+{c:'agent',q:'RAG 让 Agent 具备了访问和利用________的能力，而不再只能依赖模型参数中“记住”的内容。',a:['外部知识']},
+{c:'agent',q:'语言模型存在________，无法感知训练完成之后发生的事情。',a:['知识截止日期']},
+{c:'agent',q:'RAG 的做法是让模型在回答前先去查真实资料，把“凭记忆答题”变成“________答题”，知识来源也可以随时更新。',a:['开卷']},
+{c:'agent',q:'在检索阶段，用户提出查询时，将查询同样________，在向量数据库中做相似度搜索，找出最相关的若干文本块。',a:['向量化']},
+{c:'agent',q:'MCP 的全称是________。',a:['Model Context Protocol|模型上下文协议']},
+{c:'agent',q:'MCP 本质上是一个________，而不是一个具体的软件或开源项目。',a:['协议|Protocol']},
+{c:'agent',q:'MCP 协议中，________是连接 MCP Server、发起工具调用请求的一方。',a:['MCP Client|客户端']},
+{c:'agent',q:'MCP 协议中，________是提供底层工具和数据源的地方，例如企业邮箱系统、内部数据库、OA 系统。',a:['MCP Server|服务端']},
+{c:'agent',q:'使用 MCP 后，Agent 调用工具时不需要在代码里对每个工具做______。',a:['硬编码']},
+{c:'agent',q:'Skills 不是 API，不是 MCP Server，更不是某种插件格式。Skills 的本质，是_______。',a:['给 LLM 读的结构化操作手册']},
+{c:'agent',q:'LangChain 是一个用于构建________的框架。',a:['LLM 应用']},
+{c:'agent',q:'LangChain 可以把模型调用升级为可组合、可控制、________的应用系统。',a:['可扩展']},
+{c:'agent',q:'LangGraph 专为构建________、长时运行的 AI 工作流而设计。',a:['有状态|Stateful']},
+{c:'agent',q:'与传统的线性 LLM 调用链不同，LangGraph 将工作流建模为________。',a:['有向图|Directed Graph']},
+{c:'agent',q:'在 LangGraph 中，________在整个工作流中共享并传递的数据。',a:['状态|State']},
+{c:'agent',q:'LangGraph 中，节点（Node）是执行具体操作的________，如调用 LLM、执行工具、处理数据。',a:['函数']},
+{c:'agent',q:'多 Agent 系统的核心挑战包括三个方面分工问题、________、________。',a:['通信问题','协调问题']},
+{c:'agent',q:'多智能体系统，主 Agent（Orchestrator）负责________，从 Agent（Subagent）负责________。',a:['任务分解和结果整合','执行具体任务']},
+{c:'agent',q:'多模态中，图像理解的核心能力包括视觉问答、图像描述、_______、______。',a:['文档理解','屏幕理解']},
+{c:'agent',q:'AI Agent 的四大核心组件是大脑（LLM）、______、______和规划。',a:['工具','记忆']},
+{c:'agent',q:'ReAct 的全称是 ______ + Acting，其推理与行动交替进行，形成 ______。',a:['Reasoning','闭环']},
+{c:'agent',q:'Reflexion 的典型流程为：执行任务 → 评估结果 → 生成反思 → ______ → 重新尝试。',a:['存储反思到记忆|写入记忆']},
+{c:'agent',q:'上下文工程之所以要优化传给 Agent 的信息，是因为 Agent 的______有限。',a:['上下文窗口|Context Window']},
+{c:'agent',q:'RAG 的全称是 Retrieval-Augmented ______，中文译为 ______。',a:['Generation','检索增强生成']},
+{c:'agent',q:'在 RAGAS 框架中，______ 指标衡量检索到的文档中有多少比例是真正相关的；______ 指标衡量标准答案中的信息有多少被检索到。',a:['Context Precision|上下文精确率','Context Recall|上下文召回率']},
+{c:'agent',q:'从 2024 年底起，行业陆续推出三套代表性协议：MCP、______ 和 ______。',a:['A2A','ANP']},
+{c:'agent',q:'工程实践中建议把 MCP Server 做成 ______ 的，业务上下文与进度状态由 Client（Agent 框架）掌握。',a:['无状态|Stateless']},
+{c:'agent',q:'五步 SOP 的完整顺序是：______、______、错误提示、工具描述、参数描述。',a:['语义完整性重构','I/O 瘦身']},
+{c:'agent',q:'工具错误转译建议遵循“原始错误 + ______ + 行动指南”的模板，让模型能在 ReAct 循环中精准调整。',a:['产生原因']},
+{c:'agent',q:'LangGraph 中，______ 是执行具体操作的函数，______ 定义节点之间的流转路径并支持条件分支，______ 是在整个工作流中共享传递的数据。',a:['节点|Node','边|Edge','状态|State']},
+{c:'agent',q:'CrewAI 中，一个 ______ 是由多个 Agent 组成的项目组；每个 Task 需要指定执行的 Agent 和 ______（预期输出）。',a:['Crew|团队','expected_output']},
+{c:'agent',q:'Deep Agents 需要传入 ______，否则多轮对话或 Human-in-the-loop 场景下状态无法保存。',a:['checkpointer|检查点保存器']},
+{c:'agent',q:'在 Deep Agents 中，工具函数的 ______ 会被用作工具描述，缺失时模型可能不知道何时调用。',a:['docstring']},
+{c:'agent',q:'部署环境通常划分为开发环境、测试环境、______ 和生产环境。',a:['预发布环境']},
+{c:'agent',q:'记忆系统设计中，通常把记忆分为 ______ 记忆与 ______ 记忆，并按重要性阈值决定是否沉淀为长期记忆。',a:['短期','长期']},
+{c:'agent',q:'推理与规划中，______ 通过展示逐步推理过程提升复杂任务准确性；______ 支持多路径探索与回溯。',a:['思维链|CoT','思维树|ToT']},
+{c:'agent',q:'RAG 主要解决 LLM 的两个核心痛点：______和______问题。',a:['知识截止日期','幻觉']},
+{c:'agent',q:'在 RAGAS 框架中，衡量“生成的答案是否都有检索出的文档支撑、是否存在幻觉”的指标是 ______。',a:['Faithfulness|忠实度']},
+{c:'agent',q:'Skill 的核心载体是 ______文件，其中需要写清关键步骤与 ______约束。',a:['SKILL.md','CRITICAL']},
+{c:'agent',q:'由于网络抖动与重试，MCP 工具的实现必须是______的，建议支持 Client 传入 ______ 防止核心操作被重复执行。',a:['幂等','request_id']},
+{c:'agent',q:'Agent 常见的安全威胁包括提示注入、______和______。',a:['越狱','数据污染']},
+{c:'agent',q:'生产环境的可观测性建设通常包括链路追踪、日志系统、______和______四类能力。',a:['监控告警','成本分析']},
+{c:'agent',q:'LangChain 解决的核心问题之一，是如何把______接入到多步骤推理流程中。',a:['外部数据']},
+{c:'agent',q:'生产部署中的容器化，通常用 Docker 构建镜像、用 ______ 做集群编排与弹性伸缩。',a:['Kubernetes|K8s']},
+{c:'agent',q:'代码 Agent 的四项核心能力是代码补全、代码生成、______和 Bug 定位。',a:['代码审查']},
+{c:'agent',q:'用提示词链实现多步任务时，建议在每一步之间加入______逻辑，发现异常可自动重试或切换备用提示词。',a:['输出验证']},
+{c:'agent',q:'AI 应用开发的四大范式是 Prompt Engineering、Workflow / Chain、______ 和 Multi-Agent System。',a:['Single Agent|单体智能体']},
+{c:'agent',q:'ReAct 范式的基本循环为 Thought → ______ → Observation。',a:['Action|行动']},
+{c:'agent',q:'文档切分时让相邻块共享若干字符、防止关键信息在边界被截断，这种做法称为 ______。',a:['重叠|overlap']},
+{c:'agent',q:'在百万级向量中实现毫秒级检索、基于图结构的主流近似最近邻索引算法是 ______。',a:['HNSW']},
+{c:'agent',q:'Harness Engineering 的四大护栏是上下文工程、架构约束、______和 ______。',a:['反馈循环','熵管理']},
+{c:'agent',q:'大模型提出结构化工具调用意图的能力通常叫 ______。',a:['Function Calling']},
+{c:'agent',q:'模型向工具传递的 arguments 在执行前必须经过参数 ______。',a:['校验|验证']},
+{c:'agent',q:'规范 AI 应用与外部工具、资源连接的协议简称 ______。',a:['MCP']},
+{c:'agent',q:'在 MCP 中，提供工具能力的一侧称为 MCP ______。',a:['Server|服务端']},
+{c:'agent',q:'在 MCP 中，连接 MCP Server 并请求能力的一侧称为 MCP ______。',a:['Client|客户端']},
+{c:'agent',q:'Agent 与 Agent 之间协作的协议缩写是 ______。',a:['A2A']},
+{c:'agent',q:'用于在提示词中定义产品身份、角色和边界的高优先级消息常称为 ______ 提示词。',a:['系统']},
+{c:'agent',q:'将外部知识检索后用于辅助模型生成的技术简称 ______。',a:['RAG']},
+{c:'agent',q:'把文本映射为向量表示的过程称为 ______。',a:['Embedding|嵌入']},
+{c:'agent',q:'对向量召回候选文档再次排序的模型通常称为 ______。',a:['Reranker|重排序器']},
+{c:'agent',q:'LangGraph 根据状态选择后续节点的边称为 ______ 边。',a:['条件']},
+{c:'agent',q:'保存和恢复 LangGraph 执行状态的组件叫 ______。',a:['Checkpointer']},
+{c:'agent',q:'LangGraph 标记执行线程的配置项通常为 ______。',a:['thread_id']},
+{c:'agent',q:'跨会话保存稳定偏好或事实，属于 ______ 记忆。',a:['长期']},
+{c:'agent',q:'在工具调用之前按当前用户和资源验证权限，称为 ______。',a:['授权|Authorization']},
+{c:'agent',q:'记录一次 Agent 运行的工具、事件、输出的执行轨迹称为 ______。',a:['Trace|执行轨迹']},
+{c:'agent',q:'浏览器与 FastAPI 间实现模型文字逐字符返回的常用 HTTP 技术是 ______。',a:['SSE']}
+];
+
+const ALL = QUESTIONS.map((_, i) => i);
+
+/* 可互换顺序的多空题（题目下标，从 0 开始）：答案是并列清单时，任意顺序都判对 */
+const UNORDERED = new Set([
+  0, 5, 11, 23, 24, 26, 27, 28, 31, 33,
+  52, 54, 55, 61, 72, 76, 77, 86
+]);
+
+const $ = (id) => document.getElementById(id);
+const STORE_KEY = 'fillquiz_progress_v1';
+const state = { random: false, mode: 'all', wrongSet: new Set(), runs: { all: null, wrong: null } };
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function buildOrder(indices) {
+  return state.random ? shuffle(indices) : indices.slice();
+}
+
+/* 归一化：小写、去空白、去括号符号（全角/半角） */
+function norm(s) {
+  return String(s).trim().toLowerCase().replace(/\s+/g, '').replace(/[()（）]/g, '');
+}
+/* 生成可接受写法：原文、去括号、括号内容、| 分隔的备选，以及拼接后的完整写法 */
+function variants(raw) {
+  const set = new Set();
+  const add = (x) => { const n = norm(x); if (n) set.add(n); };
+  const lists = [];
+  for (const part of String(raw).split('|')) {
+    const local = new Set();
+    const push = (x) => { const n = norm(x); if (n) { set.add(n); local.add(n); } };
+    push(part);
+    const inner = [];
+    const stripped = part.replace(/[（(]([^()（）]*)[)）]/g, (m, g) => { inner.push(g); return ''; });
+    push(stripped);
+    inner.forEach(push);
+    lists.push([...local]);
+  }
+  // 括号内外的拼接（如 "MCP Client（客户端）" 输入完整写法也能判对）
+  let combos = new Set(['']);
+  for (const list of lists) {
+    const next = new Set();
+    for (const c of combos) for (const v of list) next.add(c + v);
+    combos = next;
+  }
+  combos.forEach(add);
+  return set;
+}
+
+function makeRun(indices) {
+  return { base: indices.slice(), order: buildOrder(indices), idx: 0, correct: 0, wrong: 0, result: null };
+}
+function ensureAllRun() { if (!state.runs.all) state.runs.all = makeRun(ALL); }
+function currentRun() { return state.runs[state.mode]; }
+
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      random: state.random,
+      mode: state.mode,
+      wrongSet: [...state.wrongSet],
+      runs: state.runs
+    }));
+  } catch (e) {}
+}
+
+function validRun(r) {
+  return r && Array.isArray(r.order) && Array.isArray(r.base) && r.order.length > 0 &&
+    r.order.every((i) => Number.isInteger(i) && i >= 0 && i < QUESTIONS.length) &&
+    typeof r.idx === 'number' && r.idx >= 0 && r.idx <= r.order.length;
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || typeof d !== 'object' || !d.runs) return false;
+    state.random = !!d.random;
+    state.wrongSet = new Set(Array.isArray(d.wrongSet) ? d.wrongSet.filter((i) => Number.isInteger(i) && i >= 0 && i < QUESTIONS.length) : []);
+    state.runs.all = validRun(d.runs.all) ? d.runs.all : null;
+    state.runs.wrong = validRun(d.runs.wrong) ? d.runs.wrong : null;
+    state.mode = d.mode === 'wrong' && state.runs.wrong ? 'wrong' : 'all';
+    ensureAllRun();
+    return true;
+  } catch (e) { return false; }
+}
+
+function updateToolbar() {
+  $('shuffle').textContent = '随机顺序：' + (state.random ? '开' : '关');
+  $('shuffle').classList.toggle('on', state.random);
+  $('redo').textContent = '错题重做 (' + state.wrongSet.size + ')';
+  const allRun = state.runs.all;
+  const pt = $('progressText');
+  if (pt && allRun) {
+    const doneAll = Math.min(allRun.idx + (allRun.result ? 1 : 0), allRun.order.length);
+    pt.textContent = `总进度：已完成 ${doneAll} / ${allRun.order.length} 题 · 正确 ${allRun.correct} · 错误 ${allRun.wrong}`;
+  }
+}
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/* 判定：无序题用二分图匹配，允许答案任意顺序 */
+function evaluate(qIdx, values) {
+  const q = QUESTIONS[qIdx];
+  const n = q.a.length;
+  if (!UNORDERED.has(qIdx)) {
+    const marks = q.a.map((ans, i) => variants(ans).has(norm(values[i] || '')));
+    return { ok: marks.every(Boolean), marks };
+  }
+  const sets = q.a.map((a) => variants(a));
+  const used = new Array(n).fill(false);
+  const match = new Array(n).fill(-1);
+  function dfs(i) {
+    if (i === n) return true;
+    const v = norm(values[i] || '');
+    for (let j = 0; j < n; j++) {
+      if (!used[j] && sets[j].has(v)) {
+        used[j] = true; match[i] = j;
+        if (dfs(i + 1)) return true;
+        used[j] = false; match[i] = -1;
+      }
+    }
+    return false;
+  }
+  if (dfs(0)) return { ok: true, marks: new Array(n).fill(true) };
+  const marks = values.map((v) => sets.some((s) => s.has(norm(v || ''))));
+  return { ok: false, marks };
+}
+
+function answerHtml(q) {
+  const ansText = q.a.map((x) => x.split('|').join(' / ')).join('；');
+  return `<div class="answer-box"><b>正确答案：</b>${esc(ansText)}</div>`;
+}
+
+function render() {
+  const run = currentRun();
+  if (!run) { state.mode = 'all'; ensureAllRun(); return render(); }
+  if (run.idx >= run.order.length) return renderEnd();
+  const qIdx = run.order[run.idx];
+  const q = QUESTIONS[qIdx];
+  const result = run.result;
+  const doneNow = run.idx + (result ? 1 : 0);
+  $('fill').style.width = Math.round(doneNow / run.order.length * 100) + '%';
+  $('idx').textContent = run.idx + 1;
+  $('total').textContent = run.order.length;
+  $('ok').textContent = run.correct;
+  $('bad').textContent = run.wrong;
+  updateToolbar();
+
+  let n = 0;
+  const values = result && Array.isArray(result.values) ? result.values : [];
+  const marks = result && Array.isArray(result.marks) ? result.marks : [];
+  const textHtml = q.q.replace(/_{2,}/g, () => {
+    const i = n++;
+    const cls = result ? (marks[i] ? ' correct' : ' wrong') : '';
+    const val = result ? esc(values[i] || '') : '';
+    return `<input class="blank${cls}" data-i="${i}" autocomplete="off" spellcheck="false" aria-label="第 ${i + 1} 空" value="${val}" ${result ? 'disabled' : ''} />`;
+  });
+  const inlineOk = n === q.a.length;
+
+  $('main').innerHTML = `
+    ${state.mode === 'wrong' ? '<span class="badge sd" style="background:#fef3c7;color:#b45309">错题重做</span> ' : ''}
+    <span class="badge ${q.c === 'sd' ? 'sd' : 'agent'}">${q.c === 'sd' ? '软件开发过程' : 'Agent 智能体'}</span>
+    <div class="q" id="qtext">${inlineOk ? textHtml : q.q}</div>
+    ${inlineOk ? '' : `<div class="blanks">${q.a.map((_, i) => `<div class="row"><label>第 ${i + 1} 空</label><input class="blank${result ? (marks[i] ? ' correct' : ' wrong') : ''}" data-i="${i}" autocomplete="off" value="${result ? esc(values[i] || '') : ''}" ${result ? 'disabled' : ''} /></div>`).join('')}</div>`}
+    ${result ? '' : `<div class="actions"><button class="btn btn-primary" id="submit">提交答案</button><button class="btn btn-ghost" id="skip">跳过本题</button></div>`}
+    <div class="feedback" id="feedback">${result ? ((result.ok ? '<span class="ok">✓ 回答正确</span>' : '<span class="no">✗ 回答错误</span>') + answerHtml(q)) : ''}</div>
+    <button class="next" id="next" style="${result ? 'display:block' : ''}">下一题 →</button>`;
+  document.querySelectorAll('.blank').forEach((inp) => {
+    if (result) return;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitAnswer(); } });
+  });
+  if (result) {
+    $('next').focus();
+  } else {
+    $('submit').addEventListener('click', submitAnswer);
+    $('skip').addEventListener('click', skipQuestion);
+    const first = document.querySelector('.blank');
+    if (first) first.focus();
+  }
+  $('next').addEventListener('click', next);
+}
+
+function submitAnswer() {
+  const run = currentRun();
+  if (!run || run.result) return;
+  const qIdx = run.order[run.idx];
+  const inputs = [...document.querySelectorAll('.blank')];
+  const values = inputs.map((inp) => inp.value);
+  const { ok, marks } = evaluate(qIdx, values);
+  run.result = { ok, skipped: false, values, marks };
+  if (ok) {
+    run.correct++;
+    state.wrongSet.delete(qIdx);
+  } else {
+    run.wrong++;
+    state.wrongSet.add(qIdx);
+  }
+  save();
+  render();
+}
+
+function skipQuestion() {
+  const run = currentRun();
+  if (!run || run.result) return;
+  const qIdx = run.order[run.idx];
+  const q = QUESTIONS[qIdx];
+  const values = q.a.map((x) => x.split('|')[0]);
+  const marks = new Array(q.a.length).fill(false);
+  run.result = { ok: false, skipped: true, values, marks };
+  run.wrong++;
+  state.wrongSet.add(qIdx);
+  save();
+  render();
+}
+
+function adjustRemainingOrder(run) {
+  if (run.idx >= run.order.length) return;
+  const prefix = run.order.slice(0, run.idx);
+  if (state.random) {
+    const remaining = shuffle(run.order.slice(run.idx));
+    run.order = prefix.concat(remaining);
+  } else {
+    const done = new Set(prefix);
+    const remaining = run.base.filter((i) => !done.has(i));
+    run.order = prefix.concat(remaining);
+  }
+}
+
+function next() {
+  const run = currentRun();
+  if (!run || !run.result) return;
+  run.idx++;
+  run.result = null;
+  adjustRemainingOrder(run);
+  save();
+  if (run.idx >= run.order.length) return renderEnd();
+  render();
+}
+
+function renderEnd() {
+  const run = currentRun();
+  const done = run.correct + run.wrong;
+  const pct = done ? Math.round(run.correct / done * 100) : 0;
+  $('fill').style.width = '100%';
+  const remaining = state.wrongSet.size;
+  const isWrongMode = state.mode === 'wrong';
+  let title, sub;
+  if (isWrongMode) {
+    title = remaining ? '错题重做完成' : '错题已全部掌握';
+    sub = remaining ? `还有 ${remaining} 道错题需要巩固` : '所有错题都已答对';
+  } else {
+    title = '全部题目已完成';
+    sub = remaining ? `本次共有 ${remaining} 道错题，可继续重做` : '全部答对，太强了';
+  }
+  $('main').innerHTML = `
+    <div class="end">
+      <h2>${title}</h2>
+      <div class="score">${pct}%</div>
+      <p>本轮共 ${done} 题 · 正确 ${run.correct} 题 · 错误 ${run.wrong} 题<br>${sub}</p>
+      <div class="btns">
+        ${remaining ? `<button id="redoEnd">只练错题 (${remaining})</button>` : ''}
+        ${isWrongMode ? `<button class="ghost" id="backAll">返回全部题目</button>` : `<button id="again">再练一遍</button>`}
+      </div>
+    </div>`;
+  if (remaining) $('redoEnd').addEventListener('click', startWrongRun);
+  if (isWrongMode) $('backAll').addEventListener('click', showAllMode);
+  else $('again').addEventListener('click', newAllRun);
+  updateToolbar();
+}
+
+function startWrongRun() {
+  if (!state.wrongSet.size) { alert('暂无错题，先做几题吧'); return; }
+  state.runs.wrong = makeRun([...state.wrongSet]);
+  state.mode = 'wrong';
+  save();
+  render();
+}
+
+function showAllMode() {
+  state.mode = 'all';
+  ensureAllRun();
+  save();
+  render();
+}
+
+function newAllRun() {
+  state.runs.all = makeRun(ALL);
+  state.mode = 'all';
+  save();
+  render();
+}
+
+$('shuffle').addEventListener('click', () => {
+  // 只切换开关，从下一题开始生效；当前题目与已填内容不动
+  state.random = !state.random;
+  save();
+  updateToolbar();
+});
+
+$('redo').addEventListener('click', startWrongRun);
+$('allbtn').addEventListener('click', showAllMode);
+$('restart').addEventListener('click', () => {
+  if (!confirm('确定重新开始？当前全部进度与错题记录都会清空。')) return;
+  state.wrongSet.clear();
+  state.runs.all = makeRun(ALL);
+  state.runs.wrong = null;
+  state.mode = 'all';
+  save();
+  render();
+});
+
+document.addEventListener('keydown', (e) => {
+  const run = currentRun();
+  if (!run) return;
+  if (run.idx >= run.order.length) return;
+  if (run.result && e.key === 'Enter') { e.preventDefault(); next(); }
+});
+
+(function init() {
+  const loaded = load();
+  if (!loaded) { ensureAllRun(); save(); }
+  updateToolbar();
+  render();
+})();
+
+</script>
+</body>
+</html>

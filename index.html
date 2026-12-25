@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>刷题小程序</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",sans-serif;
+  background:linear-gradient(160deg,#eef2ff 0%,#e0f2fe 60%,#f0fdf4 100%);min-height:100vh;
+  display:flex;align-items:center;justify-content:center;padding:24px 16px;color:#0f172a}
+.wrap{width:100%;max-width:460px}
+h1{font-size:23px;text-align:center;margin-bottom:6px}
+.sub{text-align:center;color:#64748b;font-size:13px;margin-bottom:24px}
+a.card{display:block;text-decoration:none;background:#fff;border-radius:18px;padding:22px 20px;margin-bottom:16px;
+  box-shadow:0 12px 28px rgba(15,23,42,.08);transition:transform .12s;color:#0f172a}
+a.card:active{transform:scale(.98)}
+a.card .icon{font-size:28px;margin-bottom:8px}
+a.card .title{font-size:19px;font-weight:800;margin-bottom:4px}
+a.card .desc{font-size:13px;color:#64748b;line-height:1.6}
+a.card.choice{border-left:5px solid #2563eb}
+a.card.fill{border-left:5px solid #16a34a}
+.tip{margin-top:18px;text-align:center;color:#94a3b8;font-size:12px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>刷题小程序</h1>
+  <div class="sub">手机微信 / 浏览器均可打开 · 点击开始</div>
+  <a class="card choice" href="choice.html">
+    <div class="icon">✅</div>
+    <div class="title">选择题小程序</div>
+    <div class="desc">103 题 · 通用项目管理 35 + Agent 68<br>答对自动下一题，答错显示正确答案</div>
+  </a>
+  <a class="card fill" href="fill.html">
+    <div class="icon">✍️</div>
+    <div class="title">填空题小程序</div>
+    <div class="desc">104 题 · 软件开发过程 34 + Agent 70<br>支持答案换序、显示答案、错题重做、进度保存</div>
+  </a>
+  <div class="tip">请保持电脑和手机连接同一个 Wi-Fi<br>电脑需保持开机并运行本服务</div>
+</div>
+</body>
+</html>
